@@ -1,0 +1,304 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "networkInterfaces_myvm549_name": {
+            "defaultValue": "myvm549",
+            "type": "String"
+        },
+        "networkSecurityGroups_MyVM_nsg_name": {
+            "defaultValue": "MyVM-nsg",
+            "type": "String"
+        },
+        "publicIPAddresses_MyVM_ip_name": {
+            "defaultValue": "MyVM-ip",
+            "type": "String"
+        },
+        "virtualMachines_MyVM_name": {
+            "defaultValue": "MyVM",
+            "type": "String"
+        },
+        "virtualNetworks_vnet_eastus_1_name": {
+            "defaultValue": "vnet-eastus-1",
+            "type": "String"
+        }
+    },
+    "resources": [
+        {
+            "apiVersion": "2026-03-01",
+            "location": "eastus",
+            "name": "[parameters('networkSecurityGroups_MyVM_nsg_name')]",
+            "properties": {
+                "securityRules": [
+                    {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups/securityRules', parameters('networkSecurityGroups_MyVM_nsg_name'), 'SSH')]",
+                        "name": "SSH",
+                        "properties": {
+                            "access": "Allow",
+                            "destinationAddressPrefix": "*",
+                            "destinationAddressPrefixes": [],
+                            "destinationPortRange": "22",
+                            "destinationPortRanges": [],
+                            "direction": "Inbound",
+                            "priority": 300,
+                            "protocol": "Tcp",
+                            "sourceAddressPrefix": "*",
+                            "sourceAddressPrefixes": [],
+                            "sourcePortRange": "*",
+                            "sourcePortRanges": []
+                        }
+                    },
+                    {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups/securityRules', parameters('networkSecurityGroups_MyVM_nsg_name'), 'allow-http')]",
+                        "name": "allow-http",
+                        "properties": {
+                            "access": "Allow",
+                            "destinationAddressPrefix": "*",
+                            "destinationAddressPrefixes": [],
+                            "destinationPortRange": "80",
+                            "destinationPortRanges": [],
+                            "direction": "Inbound",
+                            "priority": 100,
+                            "protocol": "TCP",
+                            "sourceAddressPrefix": "*",
+                            "sourceAddressPrefixes": [],
+                            "sourcePortRange": "*",
+                            "sourcePortRanges": []
+                        }
+                    }
+                ]
+            },
+            "type": "Microsoft.Network/networkSecurityGroups"
+        },
+        {
+            "apiVersion": "2026-03-01",
+            "location": "eastus",
+            "name": "[parameters('publicIPAddresses_MyVM_ip_name')]",
+            "properties": {
+                "ddosSettings": {
+                    "protectionMode": "VirtualNetworkInherited"
+                },
+                "idleTimeoutInMinutes": 4,
+                "ipAddress": "172.172.176.239",
+                "ipTags": [],
+                "publicIPAddressVersion": "IPv4",
+                "publicIPAllocationMethod": "Static"
+            },
+            "sku": {
+                "name": "Standard",
+                "tier": "Regional"
+            },
+            "type": "Microsoft.Network/publicIPAddresses"
+        },
+        {
+            "apiVersion": "2026-03-01",
+            "location": "eastus",
+            "name": "[parameters('virtualNetworks_vnet_eastus_1_name')]",
+            "properties": {
+                "addressSpace": {
+                    "addressPrefixes": [
+                        "172.16.0.0/16"
+                    ]
+                },
+                "enableDdosProtection": false,
+                "privateEndpointVNetPolicies": "Disabled",
+                "subnets": [
+                    {
+                        "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_eastus_1_name'), 'snet-eastus-1')]",
+                        "name": "snet-eastus-1",
+                        "properties": {
+                            "addressPrefixes": [
+                                "172.16.0.0/24"
+                            ],
+                            "delegations": [],
+                            "privateEndpointNetworkPolicies": "Disabled",
+                            "privateLinkServiceNetworkPolicies": "Enabled"
+                        }
+                    }
+                ],
+                "virtualNetworkPeerings": []
+            },
+            "type": "Microsoft.Network/virtualNetworks"
+        },
+        {
+            "apiVersion": "2026-04-01",
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_myvm549_name'))]"
+            ],
+            "location": "eastus",
+            "name": "[parameters('virtualMachines_MyVM_name')]",
+            "properties": {
+                "additionalCapabilities": {
+                    "hibernationEnabled": false
+                },
+                "diagnosticsProfile": {
+                    "bootDiagnostics": {
+                        "enabled": true
+                    }
+                },
+                "hardwareProfile": {
+                    "vmSize": "Standard_B2s"
+                },
+                "networkProfile": {
+                    "networkInterfaces": [
+                        {
+                            "id": "[resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_myvm549_name'))]",
+                            "properties": {
+                                "deleteOption": "Detach"
+                            }
+                        }
+                    ]
+                },
+                "osProfile": {
+                    "adminUsername": "VmUser",
+                    "allowExtensionOperations": true,
+                    "computerName": "[parameters('virtualMachines_MyVM_name')]",
+                    "linuxConfiguration": {
+                        "disablePasswordAuthentication": false,
+                        "enableVMAgentPlatformUpdates": true,
+                        "patchSettings": {
+                            "assessmentMode": "ImageDefault",
+                            "patchMode": "ImageDefault"
+                        },
+                        "provisionVMAgent": true
+                    },
+                    "requireGuestProvisionSignal": true,
+                    "secrets": []
+                },
+                "securityProfile": {
+                    "securityType": "Standard"
+                },
+                "storageProfile": {
+                    "dataDisks": [],
+                    "diskControllerType": "SCSI",
+                    "imageReference": {
+                        "offer": "ubuntu-24_04-lts",
+                        "publisher": "canonical",
+                        "sku": "server",
+                        "version": "latest"
+                    },
+                    "osDisk": {
+                        "caching": "ReadWrite",
+                        "createOption": "FromImage",
+                        "deleteOption": "Delete",
+                        "diskSizeGB": 30,
+                        "managedDisk": {
+                            "id": "[resourceId('Microsoft.Compute/disks', concat(parameters('virtualMachines_MyVM_name'), '_OsDisk_1_1f21ad29392e47c9b6d39a3396a39120'))]",
+                            "storageAccountType": "StandardSSD_LRS"
+                        },
+                        "name": "[concat(parameters('virtualMachines_MyVM_name'), '_OsDisk_1_1f21ad29392e47c9b6d39a3396a39120')]",
+                        "osType": "Linux"
+                    }
+                }
+            },
+            "type": "Microsoft.Compute/virtualMachines"
+        },
+        {
+            "apiVersion": "2026-03-01",
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_MyVM_nsg_name'))]"
+            ],
+            "name": "[concat(parameters('networkSecurityGroups_MyVM_nsg_name'), '/allow-http')]",
+            "properties": {
+                "access": "Allow",
+                "destinationAddressPrefix": "*",
+                "destinationAddressPrefixes": [],
+                "destinationPortRange": "80",
+                "destinationPortRanges": [],
+                "direction": "Inbound",
+                "priority": 100,
+                "protocol": "TCP",
+                "sourceAddressPrefix": "*",
+                "sourceAddressPrefixes": [],
+                "sourcePortRange": "*",
+                "sourcePortRanges": []
+            },
+            "type": "Microsoft.Network/networkSecurityGroups/securityRules"
+        },
+        {
+            "apiVersion": "2026-03-01",
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_MyVM_nsg_name'))]"
+            ],
+            "name": "[concat(parameters('networkSecurityGroups_MyVM_nsg_name'), '/SSH')]",
+            "properties": {
+                "access": "Allow",
+                "destinationAddressPrefix": "*",
+                "destinationAddressPrefixes": [],
+                "destinationPortRange": "22",
+                "destinationPortRanges": [],
+                "direction": "Inbound",
+                "priority": 300,
+                "protocol": "Tcp",
+                "sourceAddressPrefix": "*",
+                "sourceAddressPrefixes": [],
+                "sourcePortRange": "*",
+                "sourcePortRanges": []
+            },
+            "type": "Microsoft.Network/networkSecurityGroups/securityRules"
+        },
+        {
+            "apiVersion": "2026-03-01",
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworks_vnet_eastus_1_name'))]"
+            ],
+            "name": "[concat(parameters('virtualNetworks_vnet_eastus_1_name'), '/snet-eastus-1')]",
+            "properties": {
+                "addressPrefixes": [
+                    "172.16.0.0/24"
+                ],
+                "delegations": [],
+                "privateEndpointNetworkPolicies": "Disabled",
+                "privateLinkServiceNetworkPolicies": "Enabled"
+            },
+            "type": "Microsoft.Network/virtualNetworks/subnets"
+        },
+        {
+            "apiVersion": "2026-03-01",
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIPAddresses_MyVM_ip_name'))]",
+                "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_eastus_1_name'), 'snet-eastus-1')]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_MyVM_nsg_name'))]"
+            ],
+            "kind": "Regular",
+            "location": "eastus",
+            "name": "[parameters('networkInterfaces_myvm549_name')]",
+            "properties": {
+                "auxiliaryMode": "None",
+                "auxiliarySku": "None",
+                "disableTcpStateTracking": false,
+                "dnsSettings": {
+                    "dnsServers": []
+                },
+                "enableIPForwarding": false,
+                "ipConfigurations": [
+                    {
+                        "id": "[concat(resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_myvm549_name')), '/ipConfigurations/ipconfig1')]",
+                        "name": "ipconfig1",
+                        "properties": {
+                            "primary": true,
+                            "privateIPAddress": "172.16.0.4",
+                            "privateIPAddressVersion": "IPv4",
+                            "privateIPAllocationMethod": "Dynamic",
+                            "publicIPAddress": {
+                                "id": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIPAddresses_MyVM_ip_name'))]",
+                                "properties": {
+                                    "deleteOption": "Detach"
+                                }
+                            },
+                            "subnet": {
+                                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_eastus_1_name'), 'snet-eastus-1')]"
+                            }
+                        }
+                    }
+                ],
+                "networkSecurityGroup": {
+                    "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_MyVM_nsg_name'))]"
+                },
+                "nicType": "Standard"
+            },
+            "type": "Microsoft.Network/networkInterfaces"
+        }
+    ],
+    "variables": {}
+}
